@@ -1,0 +1,194 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Application UI Colors */
+  --bg-color: #f3f4f6;
+  --panel-bg: #ffffff;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --border-color: #e5e7eb;
+  --primary-color: #3b82f6; 
+  --primary-hover: #2563eb;
+  --danger-color: #ef4444;
+  --success-color: #10b981;
+
+  /* Invoice Theme Variables (Default: Red) */
+  --inv-primary: #e6194b; /* The strong red from the template */
+  --inv-secondary: #ff3366; 
+  --inv-text-dark: #1f2937;
+  --inv-text-light: #6b7280;
+  --inv-bg: #ffffff;
+  --inv-table-header-text: #ffffff;
+  --inv-table-row-even: #f9fafb;
+}
+
+/* Blue Theme Override Class */
+.theme-blue {
+  --inv-primary: #0088cc; /* The strong blue from the template */
+  --inv-secondary: #33aadd;
+}
+.theme-green {
+  --inv-primary: #10b981;
+  --inv-secondary: #34d399;
+}
+.theme-purple {
+  --inv-primary: #8b5cf6;
+  --inv-secondary: #a78bfa;
+}
+.theme-orange {
+  --inv-primary: #f59e0b;
+  --inv-secondary: #fbbf24;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* Application Layout */
+.app-container {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 250px;
+  background-color: var(--panel-bg);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden; /* inner scroll for panels */
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-color); 
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8; 
+}
+
+/* Utility Classes */
+.input-group {
+  margin-bottom: 1rem;
+}
+.input-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.25rem;
+  color: var(--text-secondary);
+}
+.input-field {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.375rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease;
+}
+.input-field:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.875rem;
+}
+.btn-primary {
+  background-color: var(--primary-color);
+  color: white;
+}
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+.btn-outline {
+  background-color: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+.btn-outline:hover {
+  background-color: var(--bg-color);
+}
+.btn-danger {
+  background-color: transparent;
+  color: var(--danger-color);
+  padding: 0.25rem;
+}
+.btn-danger:hover {
+  background-color: rgba(239, 68, 68, 0.1);
+}
+
+/* Invoice Specific Utilities */
+.invoice-font {
+  font-family: 'Montserrat', sans-serif;
+}
+
+/* A4 Page Container (Preview) */
+.a4-page {
+  width: 210mm;
+  min-height: 297mm;
+  background: var(--inv-bg);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  margin: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Print Styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area, .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    box-shadow: none;
+    width: 210mm;
+    height: 297mm; /* Force size to prevent extra blank pages */
+    page-break-after: avoid;
+  }
+}
