@@ -68,7 +68,6 @@ export const InvoicePreview: React.FC = () => {
           <p style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--inv-primary)', marginTop: '4px' }}>{clientName || 'NOM DU CLIENT ICI'}</p>
           <div style={{ fontSize: '0.85rem', color: 'var(--inv-text-light)', marginTop: '8px', lineHeight: 1.6 }}>
             <div>{clientAddress}</div>
-            <div>contactez ici par mail</div>
             <div>{clientContact}</div>
             {clientAdditionalInfo && <div style={{ marginTop: '4px', fontStyle: 'italic' }}>{renderText(clientAdditionalInfo)}</div>}
           </div>
