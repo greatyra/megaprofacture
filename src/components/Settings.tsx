@@ -2,10 +2,47 @@ import React, { useState } from 'react';
 import { useInvoice } from '../context/InvoiceContext';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Currency, CatalogItem } from '../types';
+import { v4 as uuidv4 } from 'uuid';
 
+// ─── Reusable file upload field ──────────────────────────────────────────────
+interface FileUploadFieldProps {
+  label: string;
+  value: string | undefined;
+  onUpload: (dataUrl: string) => void;
+  onClear: () => void;
+}
+
+const FileUploadField: React.FC<FileUploadFieldProps> = ({ label, value, onUpload, onClear }) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => onUpload(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="input-group">
+      <label className="input-label">{label}</label>
+      <div className="file-upload-row">
+        <input type="file" accept="image/*" onChange={handleChange} className="input-field" />
+        {value && (
+          <button type="button" className="btn-danger" onClick={onClear} title={`Supprimer ${label.toLowerCase()}`}>
+            <Trash2 size={20} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ─── Main Settings component ──────────────────────────────────────────────────
 export const Settings: React.FC = () => {
-  const { settings, updateCompany, addCurrency, deleteCurrency, addCatalogItem, deleteCatalogItem } = useInvoice();
-  
+  const {
+    settings,
+    updateCompany, addCurrency, deleteCurrency, addCatalogItem, deleteCatalogItem,
+  } = useInvoice();
+
   const [newCurrency, setNewCurrency] = useState<Currency>({ code: '', symbol: '', name: '' });
   const [newItem, setNewItem] = useState<Omit<CatalogItem, 'id'>>({ name: '', defaultPrice: 0 });
 
@@ -14,117 +51,54 @@ export const Settings: React.FC = () => {
   };
 
   const handleAddCurrency = () => {
-    if (newCurrency.code && newCurrency.symbol) {
-      addCurrency(newCurrency);
-      setNewCurrency({ code: '', symbol: '', name: '' });
-    }
+    const code = newCurrency.code.trim();
+    if (!code || !newCurrency.symbol.trim()) return;
+    if (settings.currencies.some(c => c.code === code)) return; // prevent duplicate
+    addCurrency({ ...newCurrency, code });
+    setNewCurrency({ code: '', symbol: '', name: '' });
   };
 
   const handleAddItem = () => {
     if (newItem.name && newItem.defaultPrice >= 0) {
-      addCatalogItem({
-        id: `item-${Date.now()}`,
-        name: newItem.name,
-        defaultPrice: Number(newItem.defaultPrice)
-      });
+      addCatalogItem({ id: uuidv4(), name: newItem.name, defaultPrice: Number(newItem.defaultPrice) });
       setNewItem({ name: '', defaultPrice: 0 });
     }
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      
-      {/* Company Info Section */}
-      <section style={{ padding: '1.5rem', border: '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: 'var(--inv-bg)' }}>
-        <h3 style={{ marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>Informations de l'Entreprise</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+    <div className="settings-container">
+
+      {/* Company Info */}
+      <section className="settings-section">
+        <h3 className="settings-section-title">Informations de l'Entreprise</h3>
+        <div className="settings-grid">
           <div className="input-group">
             <label className="input-label">Nom de l'entreprise</label>
             <input type="text" name="name" className="input-field" value={settings.company.name} onChange={handleCompanyChange} />
           </div>
-          <div className="input-group">
-            <label className="input-label">Logo (Image locale)</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <input 
-                type="file" 
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      updateCompany({ logoUrl: reader.result as string });
-                    };
-                    reader.readAsDataURL(file);
-                  }
-                }}
-                className="input-field" 
-                style={{ padding: '0.35rem' }}
-              />
-              {settings.company.logoUrl && (
-                <button type="button" className="btn-danger" onClick={() => updateCompany({ logoUrl: '' })} title="Supprimer le logo">
-                   <Trash2 size={20} />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="input-group">
-            <label className="input-label">Signature (Image locale)</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <input 
-                type="file" 
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      updateCompany({ signatureUrl: reader.result as string });
-                    };
-                    reader.readAsDataURL(file);
-                  }
-                }}
-                className="input-field" 
-                style={{ padding: '0.35rem' }}
-              />
-              {settings.company.signatureUrl && (
-                <button type="button" className="btn-danger" onClick={() => updateCompany({ signatureUrl: undefined })} title="Supprimer la signature">
-                   <Trash2 size={20} />
-                </button>
-              )}
-            </div>
-          </div>
-          <div className="input-group">
-            <label className="input-label">QR Code (Image locale)</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <input 
-                type="file" 
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      updateCompany({ qrCodeUrl: reader.result as string });
-                    };
-                    reader.readAsDataURL(file);
-                  }
-                }}
-                className="input-field" 
-                style={{ padding: '0.35rem' }}
-              />
-              {settings.company.qrCodeUrl && (
-                <button type="button" className="btn-danger" onClick={() => updateCompany({ qrCodeUrl: undefined })} title="Supprimer le QR Code">
-                   <Trash2 size={20} />
-                </button>
-              )}
-            </div>
-          </div>
+          <FileUploadField
+            label="Logo (Image locale)"
+            value={settings.company.logoUrl}
+            onUpload={dataUrl => updateCompany({ logoUrl: dataUrl })}
+            onClear={() => updateCompany({ logoUrl: '' })}
+          />
+          <FileUploadField
+            label="Signature (Image locale)"
+            value={settings.company.signatureUrl}
+            onUpload={dataUrl => updateCompany({ signatureUrl: dataUrl })}
+            onClear={() => updateCompany({ signatureUrl: undefined })}
+          />
+          <FileUploadField
+            label="QR Code (Image locale)"
+            value={settings.company.qrCodeUrl}
+            onUpload={dataUrl => updateCompany({ qrCodeUrl: dataUrl })}
+            onClear={() => updateCompany({ qrCodeUrl: undefined })}
+          />
           <div className="input-group">
             <label className="input-label">Slogan</label>
             <input type="text" name="slogan" className="input-field" value={settings.company.slogan} onChange={handleCompanyChange} />
           </div>
-          <div className="input-group" style={{ gridColumn: '1 / -1' }}>
+          <div className={`input-group settings-full-col`}>
             <label className="input-label">Adresse</label>
             <input type="text" name="address" className="input-field" value={settings.company.address} onChange={handleCompanyChange} />
           </div>
@@ -139,37 +113,47 @@ export const Settings: React.FC = () => {
         </div>
       </section>
 
-      {/* Currencies Section */}
-      <section style={{ padding: '1.5rem', border: '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: 'var(--inv-bg)' }}>
-        <h3 style={{ marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>Devises</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.5rem', marginBottom: '1rem' }}>
-           {settings.currencies.map(c => (
-             <div key={c.code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem', border: '1px solid var(--border-color)', borderRadius: '4px' }}>
-                <span>{c.code} ({c.symbol})</span>
-                <button className="btn-danger" onClick={() => deleteCurrency(c.code)}>
-                  <Trash2 size={16} />
-                </button>
-             </div>
-           ))}
+      {/* Currencies */}
+      <section className="settings-section">
+        <h3 className="settings-section-title">Devises</h3>
+        <div className="currency-list">
+          {settings.currencies.map(c => (
+            <div key={c.code} className="currency-badge">
+              <span>{c.code} ({c.symbol})</span>
+              <button className="btn-danger" onClick={() => deleteCurrency(c.code)} aria-label={`Supprimer la devise ${c.code}`}>
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ))}
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
-          <div className="input-group" style={{ marginBottom: 0 }}>
+        <div className="add-row">
+          <div className="input-group">
             <label className="input-label">Code (ex: MGA)</label>
-            <input type="text" className="input-field" value={newCurrency.code} onChange={e => setNewCurrency({...newCurrency, code: e.target.value.toUpperCase()})} />
+            <input
+              type="text"
+              className="input-field"
+              value={newCurrency.code}
+              onChange={e => setNewCurrency({ ...newCurrency, code: e.target.value.toUpperCase() })}
+            />
           </div>
-          <div className="input-group" style={{ marginBottom: 0 }}>
+          <div className="input-group">
             <label className="input-label">Symbole (ex: Ar)</label>
-            <input type="text" className="input-field" value={newCurrency.symbol} onChange={e => setNewCurrency({...newCurrency, symbol: e.target.value})} />
+            <input
+              type="text"
+              className="input-field"
+              value={newCurrency.symbol}
+              onChange={e => setNewCurrency({ ...newCurrency, symbol: e.target.value })}
+            />
           </div>
-          <button className="btn btn-outline" onClick={handleAddCurrency} style={{ height: '38px' }}>
+          <button className="btn btn-outline" onClick={handleAddCurrency} aria-label="Ajouter la devise">
             <Plus size={16} /> Ajouter
           </button>
         </div>
       </section>
 
-      {/* Catalog Section */}
-      <section style={{ padding: '1.5rem', border: '1px solid var(--border-color)', borderRadius: '8px', backgroundColor: 'var(--inv-bg)' }}>
-        <h3 style={{ marginBottom: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>Catalogue de Services / Articles</h3>
+      {/* Catalog */}
+      <section className="settings-section">
+        <h3 className="settings-section-title">Catalogue de Services / Articles</h3>
         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '1rem' }}>
           <thead>
             <tr style={{ background: 'var(--bg-color)', textAlign: 'left' }}>
@@ -184,7 +168,7 @@ export const Settings: React.FC = () => {
                 <td style={{ padding: '0.5rem' }}>{item.name}</td>
                 <td style={{ padding: '0.5rem' }}>{item.defaultPrice}</td>
                 <td style={{ padding: '0.5rem' }}>
-                  <button className="btn-danger" onClick={() => deleteCatalogItem(item.id)}>
+                  <button className="btn-danger" onClick={() => deleteCatalogItem(item.id)} aria-label={`Supprimer ${item.name}`}>
                     <Trash2 size={16} />
                   </button>
                 </td>
@@ -192,22 +176,23 @@ export const Settings: React.FC = () => {
             ))}
             {settings.catalog.length === 0 && (
               <tr>
-                <td colSpan={3} style={{ padding: '1rem', textAlign: 'center', color: 'var(--text-secondary)' }}>Aucun article dans le catalogue.</td>
+                <td colSpan={3} style={{ padding: '1rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                  Aucun article dans le catalogue.
+                </td>
               </tr>
             )}
           </tbody>
         </table>
-
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-end' }}>
-          <div className="input-group" style={{ marginBottom: 0, flex: 1 }}>
+        <div className="add-row">
+          <div className="input-group" style={{ flex: 1 }}>
             <label className="input-label">Désignation</label>
-            <input type="text" className="input-field" value={newItem.name} onChange={e => setNewItem({...newItem, name: e.target.value})} />
+            <input type="text" className="input-field" value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} />
           </div>
-          <div className="input-group" style={{ marginBottom: 0, width: '150px' }}>
+          <div className="input-group" style={{ width: '150px' }}>
             <label className="input-label">Prix Unitaire</label>
-            <input type="number" className="input-field" min="0" value={newItem.defaultPrice} onChange={e => setNewItem({...newItem, defaultPrice: Number(e.target.value)})} />
+            <input type="number" className="input-field" min="0" value={newItem.defaultPrice} onChange={e => setNewItem({ ...newItem, defaultPrice: Number(e.target.value) })} />
           </div>
-          <button className="btn btn-outline" onClick={handleAddItem} style={{ height: '38px' }}>
+          <button className="btn btn-outline" onClick={handleAddItem} aria-label="Ajouter au catalogue">
             <Plus size={16} /> Ajouter
           </button>
         </div>

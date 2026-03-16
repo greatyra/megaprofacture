@@ -1,7 +1,8 @@
 // src/context/InvoiceContext.tsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { v4 as uuidv4 } from 'uuid';
 import { DEFAULT_COMPANY, DEFAULT_CURRENCIES, DEFAULT_INVOICE, DEFAULT_CATALOG } from '../types';
-import type { AppState, Currency, CatalogItem, InvoiceItem, AdditionalFee } from '../types';
+import type { AppState, Currency, CatalogItem, InvoiceItem, AdditionalFee, InvoiceDetails } from '../types';
 
 interface InvoiceContextType extends AppState {
   updateCompany: (info: Partial<AppState['settings']['company']>) => void;
@@ -9,76 +10,125 @@ interface InvoiceContextType extends AppState {
   deleteCurrency: (code: string) => void;
   addCatalogItem: (item: CatalogItem) => void;
   deleteCatalogItem: (id: string) => void;
-  updateInvoiceField: (field: keyof AppState['currentInvoice'], value: any) => void;
+  updateInvoiceField: <K extends keyof InvoiceDetails>(field: K, value: InvoiceDetails[K]) => void;
   addInvoiceItem: (item: InvoiceItem) => void;
   updateInvoiceItem: (id: string, updates: Partial<InvoiceItem>) => void;
   removeInvoiceItem: (id: string) => void;
   addFee: (fee: AdditionalFee) => void;
   removeFee: (id: string) => void;
   resetInvoice: () => void;
+  toggleFavoriteCurrency: (code: string) => void;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
+const STORAGE_KEY = 'megapro_facturation_v1';
+
 export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Try to load from local storage
   const [state, setState] = useState<AppState>(() => {
-    const saved = localStorage.getItem('factupro_state');
-    if (saved) {
-      try {
+    try {
+      // 1. Try modern key
+      let saved = localStorage.getItem(STORAGE_KEY);
+      
+      // 2. Compatibility: Check legacy key if modern one is missing
+      if (!saved) {
+        const legacy = localStorage.getItem('factupro_state');
+        if (legacy) {
+          saved = legacy;
+          // Migration: save to new key immediately (the useEffect will handle this later too)
+        }
+      }
+
+      if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.settings && (!parsed.settings.catalog || parsed.settings.catalog.length === 0)) {
-           parsed.settings.catalog = DEFAULT_CATALOG;
+        // Data migration/validation logic
+        if (parsed.settings) {
+          if (!parsed.settings.catalog || parsed.settings.catalog.length === 0) {
+            parsed.settings.catalog = DEFAULT_CATALOG;
+          }
+          if (!parsed.settings.favoriteCurrencies) {
+            parsed.settings.favoriteCurrencies = ['EUR', 'USD'];
+          }
         }
         return parsed;
-      } catch (e) {}
+      }
+    } catch (e) {
+      console.error('MegaPro: Erreur critique lors du chargement des données locales', e);
+      // In case of corruption, we continue with defaults
     }
+
     return {
       settings: {
         company: DEFAULT_COMPANY,
         currencies: DEFAULT_CURRENCIES,
-        catalog: DEFAULT_CATALOG
+        catalog: DEFAULT_CATALOG,
+        favoriteCurrencies: ['EUR', 'USD'],
       },
-      currentInvoice: DEFAULT_INVOICE
+      currentInvoice: DEFAULT_INVOICE,
     };
   });
 
-  // Save to local storage on change
   useEffect(() => {
-    localStorage.setItem('factupro_state', JSON.stringify(state));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      if (e instanceof Error && e.name === 'QuotaExceededError') {
+        console.warn('MegaPro: Espace de stockage LocalStorage épuisé. Certaines modifications pourraient ne pas être sauvegardées.');
+      } else {
+        console.error('MegaPro: Échec de la sauvegarde automatique', e);
+      }
+    }
   }, [state]);
 
   const updateCompany = (info: Partial<AppState['settings']['company']>) => {
-    setState(prev => ({ ...prev, settings: { ...prev.settings, company: { ...prev.settings.company, ...info } } }));
+    setState(prev => ({
+      ...prev,
+      settings: { ...prev.settings, company: { ...prev.settings.company, ...info } },
+    }));
   };
 
   const addCurrency = (currency: Currency) => {
-    setState(prev => ({ ...prev, settings: { ...prev.settings, currencies: [...prev.settings.currencies, currency] } }));
+    setState(prev => ({
+      ...prev,
+      settings: { ...prev.settings, currencies: [...prev.settings.currencies, currency] },
+    }));
   };
 
   const deleteCurrency = (code: string) => {
-    setState(prev => ({ ...prev, settings: { ...prev.settings, currencies: prev.settings.currencies.filter(c => c.code !== code) } }));
+    setState(prev => {
+      if (prev.currentInvoice.currency.code === code) return prev;
+      return {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          currencies: prev.settings.currencies.filter(c => c.code !== code),
+        },
+      };
+    });
   };
 
   const addCatalogItem = (item: CatalogItem) => {
-    setState(prev => ({ ...prev, settings: { ...prev.settings, catalog: [...prev.settings.catalog, item] } }));
+    setState(prev => ({
+      ...prev,
+      settings: { ...prev.settings, catalog: [...prev.settings.catalog, item] },
+    }));
   };
 
   const deleteCatalogItem = (id: string) => {
-    setState(prev => ({ ...prev, settings: { ...prev.settings, catalog: prev.settings.catalog.filter(c => c.id !== id) } }));
+    setState(prev => ({
+      ...prev,
+      settings: { ...prev.settings, catalog: prev.settings.catalog.filter(c => c.id !== id) },
+    }));
   };
 
-  const updateInvoiceField = (field: keyof AppState['currentInvoice'], value: any) => {
+  const updateInvoiceField = <K extends keyof InvoiceDetails>(field: K, value: InvoiceDetails[K]) => {
     setState(prev => ({ ...prev, currentInvoice: { ...prev.currentInvoice, [field]: value } }));
   };
 
   const addInvoiceItem = (item: InvoiceItem) => {
     setState(prev => ({
       ...prev,
-      currentInvoice: {
-        ...prev.currentInvoice,
-        items: [...prev.currentInvoice.items, item]
-      }
+      currentInvoice: { ...prev.currentInvoice, items: [...prev.currentInvoice.items, item] },
     }));
   };
 
@@ -88,14 +138,12 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       currentInvoice: {
         ...prev.currentInvoice,
         items: prev.currentInvoice.items.map(i => {
-          if (i.id === id) {
-            const updated = { ...i, ...updates };
-            updated.total = updated.quantity * updated.unitPrice;
-            return updated;
-          }
-          return i;
-        })
-      }
+          if (i.id !== id) return i;
+          const updated = { ...i, ...updates };
+          updated.total = updated.quantity * updated.unitPrice;
+          return updated;
+        }),
+      },
     }));
   };
 
@@ -104,8 +152,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...prev,
       currentInvoice: {
         ...prev.currentInvoice,
-        items: prev.currentInvoice.items.filter(i => i.id !== id)
-      }
+        items: prev.currentInvoice.items.filter(i => i.id !== id),
+      },
     }));
   };
 
@@ -114,8 +162,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...prev,
       currentInvoice: {
         ...prev.currentInvoice,
-        additionalFees: [...prev.currentInvoice.additionalFees, fee]
-      }
+        additionalFees: [...prev.currentInvoice.additionalFees, fee],
+      },
     }));
   };
 
@@ -124,8 +172,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...prev,
       currentInvoice: {
         ...prev.currentInvoice,
-        additionalFees: prev.currentInvoice.additionalFees.filter(f => f.id !== id)
-      }
+        additionalFees: prev.currentInvoice.additionalFees.filter(f => f.id !== id),
+      },
     }));
   };
 
@@ -134,9 +182,26 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...prev,
       currentInvoice: {
         ...DEFAULT_INVOICE,
-        invoiceNumber: `INV-${Date.now()}` // Generate a new ID roughly
-      }
+        invoiceNumber: `INV-${uuidv4().slice(0, 8).toUpperCase()}`,
+      },
     }));
+  };
+
+  const toggleFavoriteCurrency = (code: string) => {
+    setState(prev => {
+      const isFavorite = prev.settings.favoriteCurrencies.includes(code);
+      const newFavorites = isFavorite
+        ? prev.settings.favoriteCurrencies.filter(c => c !== code)
+        : [...prev.settings.favoriteCurrencies, code];
+      
+      return {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          favoriteCurrencies: newFavorites,
+        },
+      };
+    });
   };
 
   return (
@@ -153,7 +218,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       removeInvoiceItem,
       addFee,
       removeFee,
-      resetInvoice
+      resetInvoice,
+      toggleFavoriteCurrency,
     }}>
       {children}
     </InvoiceContext.Provider>

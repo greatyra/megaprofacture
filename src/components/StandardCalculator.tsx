@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import { X, Delete, Copy, Check } from 'lucide-react';
+
+interface StandardCalculatorProps {
+  onClose: () => void;
+}
+
+export const StandardCalculator: React.FC<StandardCalculatorProps> = ({ onClose }) => {
+  const [display, setDisplay] = useState('0');
+  const [equation, setEquation] = useState('');
+  const [isCopied, setIsCopied] = useState(false);
+
+  const handleNumber = (num: string) => {
+    if (display === '0') {
+      setDisplay(num);
+    } else {
+      setDisplay(display + num);
+    }
+  };
+
+  const handleOperator = (op: string) => {
+    setEquation(display + ' ' + op + ' ');
+    setDisplay('0');
+  };
+
+  const calculate = () => {
+    try {
+      const result = eval(equation + display);
+      setDisplay(String(Number(result.toFixed(8))));
+      setEquation('');
+    } catch (e) {
+      setDisplay('Error');
+    }
+  };
+
+  const clear = () => {
+    setDisplay('0');
+    setEquation('');
+  };
+
+  const backspace = () => {
+    if (display.length > 1) {
+      setDisplay(display.slice(0, -1));
+    } else {
+      setDisplay('0');
+    }
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(display);
+    setIsCopied(true);
+    setTimeout(() => setIsCopied(false), 2000);
+  };
+
+  const btnStyle: React.CSSProperties = {
+    width: '100%',
+    height: '48px',
+    border: 'none',
+    borderRadius: '8px',
+    fontSize: '1.1rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'all 0.2s'
+  };
+
+  return (
+    <div style={{
+      position: 'fixed',
+      bottom: '1rem',
+      right: '1rem',
+      left: '1rem',
+      maxWidth: '300px',
+      marginLeft: 'auto',
+      backgroundColor: 'var(--panel-bg)',
+      borderRadius: '16px',
+      boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1)',
+      border: '1px solid var(--border-color)',
+      zIndex: 1000,
+      overflow: 'hidden',
+      animation: 'slideUp 0.3s ease-out'
+    }}>
+      <div style={{ padding: '1rem', backgroundColor: 'var(--primary-color)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontWeight: 700 }}>Calculatrice Standard</span>
+        <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer' }}>
+          <X size={20} />
+        </button>
+      </div>
+
+      <div style={{ padding: '1.5rem' }}>
+        <div style={{ textAlign: 'right', marginBottom: '1rem' }}>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', height: '1.2rem', marginBottom: '0.2rem' }}>{equation}</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', wordBreak: 'break-all' }}>{display}</div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
+          <button onClick={clear} style={{ ...btnStyle, backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>C</button>
+          <button onClick={backspace} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}><Delete size={18} /></button>
+          <button onClick={() => handleOperator('/')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>/</button>
+          <button onClick={() => handleOperator('*')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>×</button>
+
+          {[7, 8, 9].map(n => (
+            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>{n}</button>
+          ))}
+          <button onClick={() => handleOperator('-')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>-</button>
+
+          {[4, 5, 6].map(n => (
+            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>{n}</button>
+          ))}
+          <button onClick={() => handleOperator('+')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>+</button>
+
+          {[1, 2, 3].map(n => (
+            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>{n}</button>
+          ))}
+          <button onClick={calculate} style={{ ...btnStyle, backgroundColor: 'var(--primary-color)', color: 'white', gridRow: 'span 2' }}>=</button>
+
+          <button onClick={() => handleNumber('0')} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)', gridColumn: 'span 2' }}>0</button>
+          <button onClick={() => handleNumber('.')} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>.</button>
+        </div>
+
+        <button 
+          onClick={copyToClipboard}
+          style={{ width: '100%', marginTop: '1rem', border: '1px solid var(--border-color)', background: 'transparent', padding: '0.6rem', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: isCopied ? '#10b981' : 'var(--text-secondary)', fontSize: '0.85rem' }}
+        >
+          {isCopied ? <Check size={16} /> : <Copy size={16} />}
+          {isCopied ? 'Copié !' : 'Copier le résultat'}
+        </button>
+      </div>
+
+      <style>{`
+        @keyframes slideUp {
+          from { transform: translateY(20px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+      `}</style>
+    </div>
+  );
+};

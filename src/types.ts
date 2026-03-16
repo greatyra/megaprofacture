@@ -56,6 +56,7 @@ export interface AppState {
     company: CompanyInfo;
     currencies: Currency[];
     catalog: CatalogItem[];
+    favoriteCurrencies: string[]; // List of currency codes
   };
   currentInvoice: InvoiceDetails;
 }
@@ -86,6 +87,14 @@ export const DEFAULT_COMPANY: CompanyInfo = {
   address: '123 Avenue de la Paix, Ville, Pays',
   contactInfo: '+000-123-456-789\ncontact@mail.com',
   additionalInfo: 'Bank Name: Exemple Bank\nAccount No: 00123456789'
+};
+
+export const THEME_COLORS: Record<InvoiceDetails['theme'], string> = {
+  red: '#e6194b',
+  blue: '#0088cc',
+  green: '#10b981',
+  purple: '#8b5cf6',
+  orange: '#f59e0b',
 };
 
 export const DEFAULT_INVOICE: InvoiceDetails = {
