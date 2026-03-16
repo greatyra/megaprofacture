@@ -91,15 +91,15 @@ export const InvoiceBuilder: React.FC = () => {
       </section>
 
       {/* Items Section */}
-      <section style={{ marginTop: '2rem', padding: '1.5rem', backgroundColor: '#fdfdfd', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
+      <section className="builder-card" style={{ marginTop: '2rem' }}>
         <h3 className="section-title" style={{ marginBottom: '1.5rem', borderBottom: '2px solid var(--primary-color)', paddingBottom: '0.5rem', display: 'inline-block' }}>
           Articles & Services
         </h3>
 
         {/* Catalog Action */}
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1.5rem', backgroundColor: 'var(--inv-table-row-even)', padding: '1rem', borderRadius: '6px' }}>
-          <div style={{ flex: 1 }}>
-            <label className="input-label" style={{ marginBottom: '0.5rem' }}>Ajouter depuis le catalogue</label>
+        <div className="catalog-action">
+          <div>
+            <label className="input-label">Ajouter depuis le catalogue</label>
             <select className="input-field" value={selectedCatalogItem} onChange={e => setSelectedCatalogItem(e.target.value)}>
               <option value="">Sélectionner un produit / service...</option>
               {settings.catalog.map(c => (
@@ -110,11 +110,10 @@ export const InvoiceBuilder: React.FC = () => {
             </select>
           </div>
           <button 
-            className="btn btn-primary" 
+            className="btn btn-primary catalog-action-btn" 
             onClick={handleAddFromCatalog} 
             disabled={!selectedCatalogItem} 
             aria-label="Ajouter depuis le catalogue"
-            style={{ height: '42px', marginTop: '1.5rem' }}
           >
             <Plus size={16} /> Ajouter
           </button>
@@ -193,7 +192,7 @@ export const InvoiceBuilder: React.FC = () => {
       </section>
 
       {/* Additional Fees & Discount */}
-      <section style={{ marginTop: '2rem', padding: '1.5rem', backgroundColor: '#fdfdfd', border: '1px solid var(--border-color)', borderRadius: '8px' }}>
+      <section className="builder-card" style={{ marginTop: '2rem' }}>
         <h3 className="section-title" style={{ marginBottom: '1.5rem', borderBottom: '2px solid var(--primary-color)', paddingBottom: '0.5rem', display: 'inline-block' }}>
           Frais Annexes &amp; Remises
         </h3>
@@ -252,7 +251,7 @@ export const InvoiceBuilder: React.FC = () => {
       </section>
 
       {/* Document Style */}
-      <section style={{ marginTop: '2rem', padding: '1.5rem', backgroundColor: '#fdfdfd', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '2rem' }}>
+      <section className="builder-card" style={{ marginTop: '2rem', marginBottom: '2rem' }}>
         <h3 className="section-title" style={{ marginBottom: '1.5rem', borderBottom: '2px solid var(--primary-color)', paddingBottom: '0.5rem', display: 'inline-block' }}>
           Paramètres du Document
         </h3>

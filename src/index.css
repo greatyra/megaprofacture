@@ -138,9 +138,9 @@ body {
 }
 
 .preview-thumbnail-wrapper {
-  transform: scale(0.42);
+  transform: scale(0.28);
   transform-origin: top center;
-  height: calc(297mm * 0.42);
+  height: calc(297mm * 0.28);
   margin-bottom: 1rem;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -148,7 +148,7 @@ body {
 }
 
 .preview-thumbnail-wrapper:hover {
-  transform: scale(0.43);
+  transform: scale(0.29);
 }
 
 .preview-thumbnail-wrapper .a4-page {
@@ -209,14 +209,14 @@ body {
 
 .settings-page {
   flex: 1;
-  padding: 2rem;
+  padding: 1rem;
   overflow-y: auto;
   background-color: var(--bg-color);
 }
 
 .settings-page-inner {
   background-color: var(--panel-bg);
-  padding: 2rem;
+  padding: 1rem;
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -297,6 +297,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2rem;
+}
+
+.builder-card {
+  padding: 1rem;
+  background-color: #fdfdfd;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
 }
 
 .section-title {
@@ -833,12 +840,308 @@ body {
   overflow: hidden;
 }
 
+.print-area {
+  display: none;
+}
+
+/* ─── Keyframes ─── */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* ─── Settings Catalog Table ─── */
+.settings-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.settings-table thead tr {
+  background: var(--bg-color);
+  text-align: left;
+}
+
+.settings-table th {
+  padding: 0.5rem;
+  border-bottom: 2px solid var(--border-color);
+  font-size: 0.9rem;
+}
+
+.settings-table td {
+  padding: 0.5rem;
+}
+
+.settings-table tbody tr {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.settings-table .col-action {
+  width: 50px;
+}
+
+.settings-table .empty-row {
+  padding: 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* ─── Component Utilities ─── */
+.component-header {
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.component-header-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.component-header-text {
+  flex: 1;
+  min-width: 150px;
+}
+
+.component-header-text h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.component-header-text p {
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.component-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Converter layout */
+.converter-wrapper {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1rem 0;
+}
+
+.converter-card {
+  background-color: var(--panel-bg);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  padding: 1.25rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.converter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.converter-selector {
+  flex: 1;
+}
+
+.converter-swap-btn {
+  align-self: center;
+  padding: 0.75rem;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
+.converter-result {
+  background-color: var(--bg-color);
+  padding: 1.25rem;
+  border-radius: 8px;
+  text-align: center;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.converter-result-amount {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--primary-color);
+  line-height: 1;
+  word-break: break-all;
+}
+
+.converter-result-amount .currency-label {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Calculator Tabs */
+.calc-tabs {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--inv-table-row-even);
+}
+
+.calc-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.calc-tab {
+  flex: 0 0 auto;
+  min-width: 70px;
+  padding: 0.75rem 0.5rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+.calc-tab.active {
+  background: var(--panel-bg);
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+}
+
+.calc-result {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.calc-result-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--primary-color);
+}
+
+/* Calculator Component Wrapper */
+.calc-wrapper {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1rem 0;
+}
+
+.calc-card {
+  background-color: var(--panel-bg);
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.calc-body {
+  padding: 1.25rem;
+}
+
+/* Catalog action responsive */
+.catalog-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  background-color: var(--inv-table-row-even);
+  padding: 1rem;
+  border-radius: 6px;
+}
+
+.catalog-action .input-label {
+  margin-bottom: 0.5rem;
+}
+
+.catalog-action-btn {
+  height: 42px;
+  align-self: stretch;
+}
+
 /* ─── Media Queries ─── */
+@media (min-width: 480px) {
+  .converter-row {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .calc-tab {
+    flex: 1;
+    min-width: auto;
+  }
+  .catalog-action {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .catalog-action > div { flex: 1; }
+  .catalog-action-btn {
+    align-self: auto;
+    margin-top: 1.5rem;
+  }
+  .component-header-text h2 {
+    font-size: 1.5rem;
+  }
+  .converter-result-amount {
+    font-size: 2.25rem;
+  }
+  .calc-result-value {
+    font-size: 2.25rem;
+  }
+}
+
 @media (min-width: 768px) {
   .two-col { grid-template-columns: 1fr 1fr; }
   .catalog-row { flex-direction: row; }
   .settings-grid { grid-template-columns: 1fr 1fr; }
   .editor-panel { padding: 1.5rem; }
+  .builder-card { padding: 1.5rem; }
+  .settings-page { padding: 2rem; }
+  .settings-page-inner { padding: 2rem; }
+  .converter-card { padding: 2rem; }
+  .converter-result { padding: 1.5rem; min-height: 120px; }
+  .converter-result-amount { font-size: 2.5rem; }
+  .calc-body { padding: 2rem; }
+  .calc-result-value { font-size: 2.5rem; }
+  .preview-thumbnail-wrapper {
+    transform: scale(0.35);
+    height: calc(297mm * 0.35);
+  }
+  .preview-thumbnail-wrapper:hover {
+    transform: scale(0.36);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -866,8 +1169,20 @@ body {
     border-right: 1px solid var(--border-color);
   }
   
+  .preview-thumbnail-wrapper {
+    transform: scale(0.42);
+    height: calc(297mm * 0.42);
+  }
+  .preview-thumbnail-wrapper:hover {
+    transform: scale(0.43);
+  }
+  
   .mobile-only { display: none !important; }
   .desktop-only { display: block !important; }
+}
+
+@media (max-width: 1023px) {
+  .mobile-hide { display: none !important; }
 }
 
 .desktop-only { display: none !important; }
@@ -887,22 +1202,54 @@ body {
 
   @page {
     size: A4;
-    margin: 0;
+    margin: 10mm;
   }
 
-  body * { visibility: hidden; }
+  body {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
 
+  /* Hide everything for print */
+  body * { 
+    visibility: hidden; 
+  }
+
+  /* Show only the print area and its contents */
   .print-area,
-  .print-area * { visibility: visible; }
+  .print-area * {
+    visibility: visible !important;
+  }
 
   .print-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    margin: 0;
-    box-shadow: none;
-    width: 210mm;
-    height: 297mm;
-    page-break-after: avoid;
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 210mm !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+    z-index: 10000;
+  }
+
+  /* Specific resets for layouts in print area */
+  .print-area .inv-wrapper {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Ensure the rest is truly hidden and doesn't take space */
+  .print-hidden,
+  .sidebar,
+  .mobile-header,
+  .editor-panel,
+  .preview-panel,
+  .modal-overlay,
+  .settings-page {
+    display: none !important;
   }
 }

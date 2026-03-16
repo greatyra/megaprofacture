@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useInvoice } from '../context/InvoiceContext';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Currency, CatalogItem } from '../types';
 import { v4 as uuidv4 } from 'uuid';
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const MAX_FILE_SIZE_BYTES = 500 * 1024; // 500 KB
+const MAX_FILE_SIZE_LABEL = '500 Ko';
+const CURRENCY_CODE_MAX_LENGTH = 3;
 
 // ─── Reusable file upload field ──────────────────────────────────────────────
 interface FileUploadFieldProps {
@@ -13,10 +18,26 @@ interface FileUploadFieldProps {
 }
 
 const FileUploadField: React.FC<FileUploadFieldProps> = ({ label, value, onUpload, onClear }) => {
+  const [error, setError] = useState<string | null>(null);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError(null);
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // R3: File size validation
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setError(`Le fichier est trop volumineux (max ${MAX_FILE_SIZE_LABEL}).`);
+      e.target.value = ''; // Reset the input
+      return;
+    }
+
     const reader = new FileReader();
+    // R2: FileReader error handling
+    reader.onerror = () => {
+      setError('Erreur lors de la lecture du fichier. Veuillez réessayer.');
+      console.error('MegaPro: FileReader error', reader.error);
+    };
     reader.onloadend = () => onUpload(reader.result as string);
     reader.readAsDataURL(file);
   };
@@ -27,11 +48,14 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({ label, value, onUploa
       <div className="file-upload-row">
         <input type="file" accept="image/*" onChange={handleChange} className="input-field" />
         {value && (
-          <button type="button" className="btn-danger" onClick={onClear} title={`Supprimer ${label.toLowerCase()}`}>
+          <button type="button" className="btn-danger" onClick={onClear} title={`Supprimer ${label.toLowerCase()}`} aria-label={`Supprimer ${label.toLowerCase()}`}>
             <Trash2 size={20} />
           </button>
         )}
       </div>
+      {error && (
+        <p style={{ color: '#ef4444', fontSize: '0.8rem', marginTop: '0.25rem' }}>{error}</p>
+      )}
     </div>
   );
 };
@@ -51,10 +75,18 @@ export const Settings: React.FC = () => {
   };
 
   const handleAddCurrency = () => {
-    const code = newCurrency.code.trim();
-    if (!code || !newCurrency.symbol.trim()) return;
+    const code = newCurrency.code.trim().toUpperCase();
+    const symbol = newCurrency.symbol.trim();
+    
+    // R1: Validate currency code format
+    if (!code || !symbol) return;
+    if (code.length > CURRENCY_CODE_MAX_LENGTH) return;
+    if (!/^[A-Z]+$/.test(code)) return; // Only alphanumeric uppercase
     if (settings.currencies.some(c => c.code === code)) return; // prevent duplicate
-    addCurrency({ ...newCurrency, code });
+    
+    // Q6: Use code as name fallback
+    const name = newCurrency.name.trim() || code;
+    addCurrency({ code, symbol, name });
     setNewCurrency({ code: '', symbol: '', name: '' });
   };
 
@@ -98,7 +130,7 @@ export const Settings: React.FC = () => {
             <label className="input-label">Slogan</label>
             <input type="text" name="slogan" className="input-field" value={settings.company.slogan} onChange={handleCompanyChange} />
           </div>
-          <div className={`input-group settings-full-col`}>
+          <div className="input-group settings-full-col">
             <label className="input-label">Adresse</label>
             <input type="text" name="address" className="input-field" value={settings.company.address} onChange={handleCompanyChange} />
           </div>
@@ -133,7 +165,9 @@ export const Settings: React.FC = () => {
               type="text"
               className="input-field"
               value={newCurrency.code}
+              maxLength={CURRENCY_CODE_MAX_LENGTH}
               onChange={e => setNewCurrency({ ...newCurrency, code: e.target.value.toUpperCase() })}
+              placeholder="XOF"
             />
           </div>
           <div className="input-group">
@@ -143,6 +177,7 @@ export const Settings: React.FC = () => {
               className="input-field"
               value={newCurrency.symbol}
               onChange={e => setNewCurrency({ ...newCurrency, symbol: e.target.value })}
+              placeholder="CFA"
             />
           </div>
           <button className="btn btn-outline" onClick={handleAddCurrency} aria-label="Ajouter la devise">
@@ -154,20 +189,20 @@ export const Settings: React.FC = () => {
       {/* Catalog */}
       <section className="settings-section">
         <h3 className="settings-section-title">Catalogue de Services / Articles</h3>
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '1rem' }}>
+        <table className="settings-table">
           <thead>
-            <tr style={{ background: 'var(--bg-color)', textAlign: 'left' }}>
-              <th style={{ padding: '0.5rem', borderBottom: '2px solid var(--border-color)' }}>Désignation</th>
-              <th style={{ padding: '0.5rem', borderBottom: '2px solid var(--border-color)' }}>Prix Unitaire par défaut</th>
-              <th style={{ padding: '0.5rem', borderBottom: '2px solid var(--border-color)', width: '50px' }}></th>
+            <tr>
+              <th>Désignation</th>
+              <th>Prix Unitaire par défaut</th>
+              <th className="col-action"></th>
             </tr>
           </thead>
           <tbody>
             {settings.catalog.map(item => (
-              <tr key={item.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                <td style={{ padding: '0.5rem' }}>{item.name}</td>
-                <td style={{ padding: '0.5rem' }}>{item.defaultPrice}</td>
-                <td style={{ padding: '0.5rem' }}>
+              <tr key={item.id}>
+                <td>{item.name}</td>
+                <td>{item.defaultPrice}</td>
+                <td>
                   <button className="btn-danger" onClick={() => deleteCatalogItem(item.id)} aria-label={`Supprimer ${item.name}`}>
                     <Trash2 size={16} />
                   </button>
@@ -176,7 +211,7 @@ export const Settings: React.FC = () => {
             ))}
             {settings.catalog.length === 0 && (
               <tr>
-                <td colSpan={3} style={{ padding: '1rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                <td colSpan={3} className="empty-row">
                   Aucun article dans le catalogue.
                 </td>
               </tr>
@@ -186,7 +221,7 @@ export const Settings: React.FC = () => {
         <div className="add-row">
           <div className="input-group" style={{ flex: 1 }}>
             <label className="input-label">Désignation</label>
-            <input type="text" className="input-field" value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} />
+            <input type="text" className="input-field" value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} placeholder="Nom du produit ou service" />
           </div>
           <div className="input-group" style={{ width: '150px' }}>
             <label className="input-label">Prix Unitaire</label>

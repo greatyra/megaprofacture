@@ -1,5 +1,5 @@
 // src/context/InvoiceContext.tsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { DEFAULT_COMPANY, DEFAULT_CURRENCIES, DEFAULT_INVOICE, DEFAULT_CATALOG } from '../types';
 import type { AppState, Currency, CatalogItem, InvoiceItem, AdditionalFee, InvoiceDetails } from '../types';
@@ -23,6 +23,7 @@ interface InvoiceContextType extends AppState {
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'megapro_facturation_v1';
+const SAVE_DEBOUNCE_MS = 500;
 
 export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<AppState>(() => {
@@ -35,7 +36,6 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const legacy = localStorage.getItem('factupro_state');
         if (legacy) {
           saved = legacy;
-          // Migration: save to new key immediately (the useEffect will handle this later too)
         }
       }
 
@@ -54,7 +54,6 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     } catch (e) {
       console.error('MegaPro: Erreur critique lors du chargement des données locales', e);
-      // In case of corruption, we continue with defaults
     }
 
     return {
@@ -68,33 +67,47 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   });
 
+  // Debounced localStorage save — avoids serializing on every keystroke
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      if (e instanceof Error && e.name === 'QuotaExceededError') {
-        console.warn('MegaPro: Espace de stockage LocalStorage épuisé. Certaines modifications pourraient ne pas être sauvegardées.');
-      } else {
-        console.error('MegaPro: Échec de la sauvegarde automatique', e);
-      }
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
     }
+    saveTimeoutRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        if (e instanceof Error && e.name === 'QuotaExceededError') {
+          console.warn('MegaPro: Espace de stockage LocalStorage épuisé.');
+        } else {
+          console.error('MegaPro: Échec de la sauvegarde automatique', e);
+        }
+      }
+    }, SAVE_DEBOUNCE_MS);
+
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
   }, [state]);
 
-  const updateCompany = (info: Partial<AppState['settings']['company']>) => {
+  const updateCompany = useCallback((info: Partial<AppState['settings']['company']>) => {
     setState(prev => ({
       ...prev,
       settings: { ...prev.settings, company: { ...prev.settings.company, ...info } },
     }));
-  };
+  }, []);
 
-  const addCurrency = (currency: Currency) => {
+  const addCurrency = useCallback((currency: Currency) => {
     setState(prev => ({
       ...prev,
       settings: { ...prev.settings, currencies: [...prev.settings.currencies, currency] },
     }));
-  };
+  }, []);
 
-  const deleteCurrency = (code: string) => {
+  const deleteCurrency = useCallback((code: string) => {
     setState(prev => {
       if (prev.currentInvoice.currency.code === code) return prev;
       return {
@@ -105,34 +118,34 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         },
       };
     });
-  };
+  }, []);
 
-  const addCatalogItem = (item: CatalogItem) => {
+  const addCatalogItem = useCallback((item: CatalogItem) => {
     setState(prev => ({
       ...prev,
       settings: { ...prev.settings, catalog: [...prev.settings.catalog, item] },
     }));
-  };
+  }, []);
 
-  const deleteCatalogItem = (id: string) => {
+  const deleteCatalogItem = useCallback((id: string) => {
     setState(prev => ({
       ...prev,
       settings: { ...prev.settings, catalog: prev.settings.catalog.filter(c => c.id !== id) },
     }));
-  };
+  }, []);
 
-  const updateInvoiceField = <K extends keyof InvoiceDetails>(field: K, value: InvoiceDetails[K]) => {
+  const updateInvoiceField = useCallback(<K extends keyof InvoiceDetails>(field: K, value: InvoiceDetails[K]) => {
     setState(prev => ({ ...prev, currentInvoice: { ...prev.currentInvoice, [field]: value } }));
-  };
+  }, []);
 
-  const addInvoiceItem = (item: InvoiceItem) => {
+  const addInvoiceItem = useCallback((item: InvoiceItem) => {
     setState(prev => ({
       ...prev,
       currentInvoice: { ...prev.currentInvoice, items: [...prev.currentInvoice.items, item] },
     }));
-  };
+  }, []);
 
-  const updateInvoiceItem = (id: string, updates: Partial<InvoiceItem>) => {
+  const updateInvoiceItem = useCallback((id: string, updates: Partial<InvoiceItem>) => {
     setState(prev => ({
       ...prev,
       currentInvoice: {
@@ -145,9 +158,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }),
       },
     }));
-  };
+  }, []);
 
-  const removeInvoiceItem = (id: string) => {
+  const removeInvoiceItem = useCallback((id: string) => {
     setState(prev => ({
       ...prev,
       currentInvoice: {
@@ -155,9 +168,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         items: prev.currentInvoice.items.filter(i => i.id !== id),
       },
     }));
-  };
+  }, []);
 
-  const addFee = (fee: AdditionalFee) => {
+  const addFee = useCallback((fee: AdditionalFee) => {
     setState(prev => ({
       ...prev,
       currentInvoice: {
@@ -165,9 +178,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         additionalFees: [...prev.currentInvoice.additionalFees, fee],
       },
     }));
-  };
+  }, []);
 
-  const removeFee = (id: string) => {
+  const removeFee = useCallback((id: string) => {
     setState(prev => ({
       ...prev,
       currentInvoice: {
@@ -175,9 +188,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         additionalFees: prev.currentInvoice.additionalFees.filter(f => f.id !== id),
       },
     }));
-  };
+  }, []);
 
-  const resetInvoice = () => {
+  const resetInvoice = useCallback(() => {
     setState(prev => ({
       ...prev,
       currentInvoice: {
@@ -185,9 +198,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         invoiceNumber: `INV-${uuidv4().slice(0, 8).toUpperCase()}`,
       },
     }));
-  };
+  }, []);
 
-  const toggleFavoriteCurrency = (code: string) => {
+  const toggleFavoriteCurrency = useCallback((code: string) => {
     setState(prev => {
       const isFavorite = prev.settings.favoriteCurrencies.includes(code);
       const newFavorites = isFavorite
@@ -202,7 +215,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         },
       };
     });
-  };
+  }, []);
 
   return (
     <InvoiceContext.Provider value={{

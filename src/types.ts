@@ -105,10 +105,10 @@ export const DEFAULT_INVOICE: InvoiceDetails = {
   clientContact: '+000-123-456-789',
   clientAdditionalInfo: '',
   items: [
-    { id: '1', name: 'Lorem ipsum dolor', quantity: 12, unitPrice: 50, total: 600 }
+    { id: '1', name: 'Lorem ipsum dolor', quantity: 12, unitPrice: 50, total: 600 } // total is derived (quantity * unitPrice)
   ],
   additionalFees: [],
   discount: 0,
-  currency: DEFAULT_CURRENCIES[4], // Default USD to match the mockup format, but user can change
+  currency: DEFAULT_CURRENCIES.find(c => c.code === 'USD') ?? DEFAULT_CURRENCIES[0],
   theme: 'red'
 };

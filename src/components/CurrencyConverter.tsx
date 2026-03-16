@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowRightLeft, RefreshCw, AlertCircle, Banknote, Star } from 'lucide-react';
 import { useInvoice } from '../context/InvoiceContext';
 
-// Common currencies to display at the top or if API fails to provide a list
 const DEFAULT_CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'JPY', 'AUD', 'XOF', 'XAF'];
 
 export const CurrencyConverter: React.FC = () => {
@@ -19,40 +18,25 @@ export const CurrencyConverter: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
-  // Fetch exchange rates when base currency changes
   useEffect(() => {
     const fetchRates = async () => {
       if (!fromCurrency) return;
-      
       setIsLoading(true);
       setError(null);
-      
       try {
         const response = await fetch(`https://open.er-api.com/v6/latest/${fromCurrency}`);
-        
-        if (!response.ok) {
-          throw new Error('Erreur lors de la récupération des taux de change');
-        }
-        
+        if (!response.ok) throw new Error('Erreur lors de la récupération des taux de change');
         const data = await response.json();
-        
         if (data.result === 'success') {
-          // Update available currencies if we get a full list
           const availableCurrencies = Object.keys(data.rates);
-          if (availableCurrencies.length > 0) {
-            setCurrencies(availableCurrencies);
-          }
-          
-          // Get specific rate
+          if (availableCurrencies.length > 0) setCurrencies(availableCurrencies);
           const rate = data.rates[toCurrency];
           if (rate) {
             setExchangeRate(rate);
-            
-            // Format date
             const updateDate = new Date(data.time_last_update_unix * 1000);
             setLastUpdated(updateDate.toLocaleDateString() + ' ' + updateDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
           } else {
-             throw new Error(`Taux indisponible pour ${toCurrency}`);
+            throw new Error(`Taux indisponible pour ${toCurrency}`);
           }
         } else {
           throw new Error('Données de change invalides reçues de l\'API');
@@ -65,11 +49,9 @@ export const CurrencyConverter: React.FC = () => {
         setIsLoading(false);
       }
     };
-
     fetchRates();
   }, [fromCurrency, toCurrency]);
 
-  // Calculate result when amount or rate changes
   useEffect(() => {
     const numAmount = parseFloat(amount);
     if (!isNaN(numAmount) && exchangeRate !== null) {
@@ -84,7 +66,6 @@ export const CurrencyConverter: React.FC = () => {
     setToCurrency(fromCurrency);
   };
 
-  // Separate currencies into favorites and others
   const favoriteCurrenciesList = [...currencies]
     .filter(c => settings.favoriteCurrencies?.includes(c))
     .sort((a, b) => a.localeCompare(b));
@@ -94,18 +75,18 @@ export const CurrencyConverter: React.FC = () => {
     .sort((a, b) => a.localeCompare(b));
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '2rem 0' }}>
-      <div style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-         <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Banknote size={24} />
-         </div>
-         <div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, margin: 0 }}>Convertisseur de Devises</h2>
-            <p style={{ color: 'var(--text-secondary)', margin: 0 }}>Consultez les taux de change en temps réel</p>
-         </div>
+    <div className="converter-wrapper">
+      <div className="component-header">
+        <div className="component-header-icon" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>
+          <Banknote size={24} />
+        </div>
+        <div className="component-header-text">
+          <h2>Convertisseur de Devises</h2>
+          <p>Consultez les taux de change en temps réel</p>
+        </div>
       </div>
 
-      <div style={{ backgroundColor: 'var(--panel-bg)', borderRadius: '12px', border: '1px solid var(--border-color)', padding: '2rem', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)' }}>
+      <div className="converter-card">
         
         {error && (
           <div style={{ backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
@@ -128,14 +109,14 @@ export const CurrencyConverter: React.FC = () => {
               value={amount} 
               onChange={(e) => setAmount(e.target.value)}
               placeholder="Ex: 100"
-              style={{ fontSize: '1.25rem', padding: '0.75rem 1rem' }}
+              style={{ fontSize: '1.1rem', padding: '0.75rem 1rem' }}
               min="0"
             />
           </div>
 
           {/* Devise Source -> Devise Cible */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div style={{ flex: 1 }}>
+          <div className="converter-row">
+            <div className="converter-selector">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <label className="input-label" style={{ fontWeight: 600, fontSize: '0.9rem', margin: 0 }}>De</label>
                 <button 
@@ -152,7 +133,7 @@ export const CurrencyConverter: React.FC = () => {
                 className="input-field" 
                 value={fromCurrency} 
                 onChange={(e) => setFromCurrency(e.target.value)}
-                style={{ fontSize: '1.1rem', padding: '0.75rem', backgroundColor: 'var(--bg-color)' }}
+                style={{ fontSize: '1rem', padding: '0.75rem', backgroundColor: 'var(--bg-color)' }}
               >
                 {favoriteCurrenciesList.length > 0 && (
                   <optgroup label="Devises favorites">
@@ -167,15 +148,14 @@ export const CurrencyConverter: React.FC = () => {
 
             <button 
               onClick={handleSwapCurrencies}
-              className="btn btn-outline"
-              style={{ padding: '0.75rem', borderRadius: '50%', marginTop: '1.5rem', width: '46px', height: '46px', flexShrink: 0 }}
+              className="btn btn-outline converter-swap-btn"
               aria-label="Inverser les devises"
               title="Inverser les devises"
             >
               <ArrowRightLeft size={20} />
             </button>
 
-            <div style={{ flex: 1 }}>
+            <div className="converter-selector">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                 <label className="input-label" style={{ fontWeight: 600, fontSize: '0.9rem', margin: 0 }}>Vers</label>
                 <button 
@@ -192,7 +172,7 @@ export const CurrencyConverter: React.FC = () => {
                 className="input-field" 
                 value={toCurrency} 
                 onChange={(e) => setToCurrency(e.target.value)}
-                style={{ fontSize: '1.1rem', padding: '0.75rem', backgroundColor: 'var(--bg-color)' }}
+                style={{ fontSize: '1rem', padding: '0.75rem', backgroundColor: 'var(--bg-color)' }}
               >
                 {favoriteCurrenciesList.length > 0 && (
                   <optgroup label="Devises favorites">
@@ -210,20 +190,19 @@ export const CurrencyConverter: React.FC = () => {
           <div style={{ borderBottom: '1px solid var(--border-color)', margin: '0.5rem 0' }}></div>
 
           {/* Résultat */}
-          <div style={{ backgroundColor: 'var(--bg-color)', padding: '1.5rem', borderRadius: '8px', textAlign: 'center', minHeight: '120px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
-            
+          <div className="converter-result">
             {isLoading ? (
                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
-                 <RefreshCw size={24} className="animate-spin" style={{ animation: 'spin 1.5s linear infinite' }} />
+                 <RefreshCw size={24} style={{ animation: 'spin 1.5s linear infinite' }} />
                  <span style={{ fontSize: '0.9rem' }}>Conversion en cours...</span>
                </div>
             ) : result !== null ? (
               <>
-                <div style={{ fontSize: '1rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
+                <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '0.5rem' }}>
                    {parseFloat(amount || '0')} {fromCurrency} =
                 </div>
-                <div style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--primary-color)', lineHeight: 1 }}>
-                  {result.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} <span style={{ fontSize: '1.5rem', fontWeight: 600 }}>{toCurrency}</span>
+                <div className="converter-result-amount">
+                  {result.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} <span className="currency-label">{toCurrency}</span>
                 </div>
                 
                 {exchangeRate && (
@@ -248,14 +227,7 @@ export const CurrencyConverter: React.FC = () => {
 
         </div>
       </div>
-      
-      {/* Required CSS for spinner if not using tailwind */}
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+
     </div>
   );
 };

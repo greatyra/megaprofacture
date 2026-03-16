@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import './App.css';
-import { Settings as SettingsIcon, FileText, LayoutDashboard, Maximize2, X, Banknote, Percent, Menu, ChevronLeft } from 'lucide-react';
+import { Settings as SettingsIcon, FileText, LayoutDashboard, Maximize2, X, Banknote, Percent, Menu, ChevronLeft, MessageCircle, Phone, Mail, User } from 'lucide-react';
 import { SettingsWrapper } from './components/SettingsWrapper';
 import { InvoiceBuilder } from './components/InvoiceBuilder';
 import { InvoicePreview } from './components/InvoicePreview';
 import { CurrencyConverter } from './components/CurrencyConverter';
 import { PercentageCalculator } from './components/PercentageCalculator';
-import { MessageCircle, Phone, Mail, User } from 'lucide-react';
 
 function App() {
   const [activeTab, setActiveTab] = useState<'invoice' | 'settings' | 'converter' | 'calculator'>('invoice');
@@ -128,10 +126,10 @@ function App() {
             </div>
 
             <div style={{ display: 'flex', flex: 1, width: '100%', overflow: 'hidden' }}>
-              <div className={`editor-panel print-hidden ${mobileInvoiceSubTab === 'preview' ? 'mobile-only' : ''}`}>
+              <div className={`editor-panel print-hidden ${mobileInvoiceSubTab === 'preview' ? 'mobile-hide' : ''}`}>
                 <InvoiceBuilder />
               </div>
-              <div className={`preview-panel print-hidden ${mobileInvoiceSubTab === 'edit' ? 'mobile-only' : ''}`}>
+              <div className={`preview-panel print-hidden ${mobileInvoiceSubTab === 'edit' ? 'mobile-hide' : ''}`}>
                 <div 
                   className="preview-thumbnail-wrapper" 
                   onClick={() => setIsPreviewModalOpen(true)}
@@ -155,7 +153,7 @@ function App() {
         )}
 
         {activeTab === 'settings' && (
-          <div className="settings-page">
+          <div className="settings-page print-hidden">
             <div className="settings-page-inner">
               <SettingsWrapper />
             </div>
@@ -163,14 +161,14 @@ function App() {
         )}
 
         {activeTab === 'converter' && (
-          <div className="settings-page">
+          <div className="settings-page print-hidden">
             <div className="settings-page-inner">
               <CurrencyConverter />
             </div>
           </div>
         )}
         {activeTab === 'calculator' && (
-          <div className="settings-page">
+          <div className="settings-page print-hidden">
             <div className="settings-page-inner">
               <PercentageCalculator />
             </div>
@@ -178,14 +176,21 @@ function App() {
         )}
       </main>
 
+      {/* Global Print Area */}
+      <div className="print-area">
+        <div className="a4-page">
+          <InvoicePreview />
+        </div>
+      </div>
+
       {/* Full Preview Modal */}
       {isPreviewModalOpen && (
-        <div className="modal-overlay" onClick={() => setIsPreviewModalOpen(false)}>
+        <div className="modal-overlay print-hidden" onClick={() => setIsPreviewModalOpen(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close-btn" onClick={() => setIsPreviewModalOpen(false)}>
               <X size={20} />
             </button>
-            <div className="a4-page print-area" style={{ margin: 0, boxShadow: 'none' }}>
+            <div className="a4-page" style={{ margin: 0, boxShadow: 'none' }}>
               <InvoicePreview />
             </div>
           </div>

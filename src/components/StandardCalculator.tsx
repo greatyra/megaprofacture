@@ -5,6 +5,67 @@ interface StandardCalculatorProps {
   onClose: () => void;
 }
 
+/**
+ * Safe math parser — replaces eval() with a recursive descent parser.
+ * Supports: +, -, *, /, parentheses, decimals, negatives.
+ */
+function safeMathEval(expression: string): number {
+  const tokens = expression.match(/(\d+\.?\d*|[+\-*/()])/g);
+  if (!tokens) throw new Error('Expression invalide');
+
+  let pos = 0;
+
+  const peek = () => tokens[pos];
+  const consume = () => tokens[pos++];
+
+  const parseNumber = (): number => {
+    const token = consume();
+    if (token === '(') {
+      const result = parseExpression();
+      if (peek() === ')') consume();
+      return result;
+    }
+    const num = parseFloat(token);
+    if (isNaN(num)) throw new Error('Expression invalide');
+    return num;
+  };
+
+  const parseFactor = (): number => {
+    if (peek() === '-') {
+      consume();
+      return -parseNumber();
+    }
+    return parseNumber();
+  };
+
+  const parseTerm = (): number => {
+    let result = parseFactor();
+    while (pos < tokens.length && (peek() === '*' || peek() === '/')) {
+      const op = consume();
+      const right = parseFactor();
+      if (op === '*') result *= right;
+      else {
+        if (right === 0) throw new Error('Division par zéro');
+        result /= right;
+      }
+    }
+    return result;
+  };
+
+  const parseExpression = (): number => {
+    let result = parseTerm();
+    while (pos < tokens.length && (peek() === '+' || peek() === '-')) {
+      const op = consume();
+      const right = parseTerm();
+      if (op === '+') result += right;
+      else result -= right;
+    }
+    return result;
+  };
+
+  return parseExpression();
+}
+
 export const StandardCalculator: React.FC<StandardCalculatorProps> = ({ onClose }) => {
   const [display, setDisplay] = useState('0');
   const [equation, setEquation] = useState('');
@@ -25,11 +86,13 @@ export const StandardCalculator: React.FC<StandardCalculatorProps> = ({ onClose 
 
   const calculate = () => {
     try {
-      const result = eval(equation + display);
+      const expr = equation + display;
+      const result = safeMathEval(expr);
       setDisplay(String(Number(result.toFixed(8))));
       setEquation('');
-    } catch (e) {
-      setDisplay('Error');
+    } catch {
+      setDisplay('Erreur');
+      setEquation('');
     }
   };
 
@@ -84,7 +147,7 @@ export const StandardCalculator: React.FC<StandardCalculatorProps> = ({ onClose 
     }}>
       <div style={{ padding: '1rem', backgroundColor: 'var(--primary-color)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontWeight: 700 }}>Calculatrice Standard</span>
-        <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer' }}>
+        <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'white', cursor: 'pointer' }} aria-label="Fermer la calculatrice">
           <X size={20} />
         </button>
       </div>
@@ -96,45 +159,39 @@ export const StandardCalculator: React.FC<StandardCalculatorProps> = ({ onClose 
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '0.5rem' }}>
-          <button onClick={clear} style={{ ...btnStyle, backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>C</button>
-          <button onClick={backspace} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}><Delete size={18} /></button>
-          <button onClick={() => handleOperator('/')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>/</button>
-          <button onClick={() => handleOperator('*')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>×</button>
+          <button onClick={clear} style={{ ...btnStyle, backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }} aria-label="Effacer tout">C</button>
+          <button onClick={backspace} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }} aria-label="Effacer le dernier caractère"><Delete size={18} /></button>
+          <button onClick={() => handleOperator('/')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }} aria-label="Division">/</button>
+          <button onClick={() => handleOperator('*')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }} aria-label="Multiplication">×</button>
 
           {[7, 8, 9].map(n => (
-            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>{n}</button>
+            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }} aria-label={String(n)}>{n}</button>
           ))}
-          <button onClick={() => handleOperator('-')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>-</button>
+          <button onClick={() => handleOperator('-')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }} aria-label="Soustraction">-</button>
 
           {[4, 5, 6].map(n => (
-            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>{n}</button>
+            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }} aria-label={String(n)}>{n}</button>
           ))}
-          <button onClick={() => handleOperator('+')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }}>+</button>
+          <button onClick={() => handleOperator('+')} style={{ ...btnStyle, backgroundColor: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary-color)' }} aria-label="Addition">+</button>
 
           {[1, 2, 3].map(n => (
-            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>{n}</button>
+            <button key={n} onClick={() => handleNumber(String(n))} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }} aria-label={String(n)}>{n}</button>
           ))}
-          <button onClick={calculate} style={{ ...btnStyle, backgroundColor: 'var(--primary-color)', color: 'white', gridRow: 'span 2' }}>=</button>
+          <button onClick={calculate} style={{ ...btnStyle, backgroundColor: 'var(--primary-color)', color: 'white', gridRow: 'span 2' }} aria-label="Calculer le résultat">=</button>
 
-          <button onClick={() => handleNumber('0')} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)', gridColumn: 'span 2' }}>0</button>
-          <button onClick={() => handleNumber('.')} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }}>.</button>
+          <button onClick={() => handleNumber('0')} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)', gridColumn: 'span 2' }} aria-label="0">0</button>
+          <button onClick={() => handleNumber('.')} style={{ ...btnStyle, backgroundColor: 'var(--inv-table-row-even)', color: 'var(--text-main)' }} aria-label="Point décimal">.</button>
         </div>
 
         <button 
           onClick={copyToClipboard}
           style={{ width: '100%', marginTop: '1rem', border: '1px solid var(--border-color)', background: 'transparent', padding: '0.6rem', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: isCopied ? '#10b981' : 'var(--text-secondary)', fontSize: '0.85rem' }}
+          aria-label="Copier le résultat"
         >
           {isCopied ? <Check size={16} /> : <Copy size={16} />}
           {isCopied ? 'Copié !' : 'Copier le résultat'}
         </button>
       </div>
-
-      <style>{`
-        @keyframes slideUp {
-          from { transform: translateY(20px); opacity: 0; }
-          to { transform: translateY(0); opacity: 1; }
-        }
-      `}</style>
     </div>
   );
 };
